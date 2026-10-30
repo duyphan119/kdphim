@@ -210,6 +210,14 @@ export const moviesApi = {
             koreanMovies.findIndex((item) => item.slug === slug) === -1,
         ).map((slug) => getDetailsBySlug(slug)),
       ),
+      countriesApi.movies("trung-quoc", {
+        category: "co-trang",
+        limit: String(ITEMS_PER_ROW),
+      }),
+      countriesApi.movies("han-quoc", {
+        category: "tinh-cam",
+        limit: String(ITEMS_PER_ROW),
+      }),
     ]);
 
     const data = response.map((item) =>
@@ -221,6 +229,9 @@ export const moviesApi = {
         item.status === "fulfilled" ? item.value?.movie || null : null,
       )
       .slice(0, LATEST_ITEMS_LENGTH);
+
+    const chineseHistoricalMovies = (data[2] as any)?.items || [];
+    const koreanRomanticMovies = (data[3] as any)?.items || [];
 
     return {
       bannerMovie:
@@ -235,6 +246,8 @@ export const moviesApi = {
       ),
       hotMovies,
       latestMovies,
+      chineseHistoricalMovies,
+      koreanRomanticMovies,
     };
   },
 };
