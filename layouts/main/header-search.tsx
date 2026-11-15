@@ -2,7 +2,11 @@
 
 import { moviesApi } from "@/features/movies/api";
 import { APP_DOMAIN_CDN_IMAGE } from "@/lib/constants";
-import { ArrowRight, Search } from "@hugeicons/core-free-icons";
+import {
+  ArrowRight,
+  Cancel01Icon,
+  Search,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useDebounce } from "@uidotdev/usehooks";
 import Image from "next/image";
@@ -16,6 +20,7 @@ export default function HeaderSearch({ }: Props) {
   const searchParams = useSearchParams();
   const [keyword, setKeyword] = useState("");
   const [open, setOpen] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [dataVideos, setDataVideos] = useState<{
     seoOnPage: T_SeoOnPage;
     breadCrumb: T_BreadcrumbItem[];
@@ -33,24 +38,30 @@ export default function HeaderSearch({ }: Props) {
   const [text] = useDebounce([keyword], 234);
 
   useEffect(() => {
-    if (!text) setDataVideos(null);
-    else {
-      const fetchVideos = async () => {
-        try {
-          const res = await moviesApi.search(text, {
-            page: "1",
-            limit: "24",
-          });
-
-          setDataVideos(res);
-        } catch (error) {
-          setDataVideos(null);
-          console.error("Error fetching videos:", error);
-        }
-      };
-
-      fetchVideos();
+    if (!text) {
+      setDataVideos(null);
+      setIsSearching(false);
+      return;
     }
+
+    const fetchVideos = async () => {
+      setIsSearching(true);
+      try {
+        const res = await moviesApi.search(text, {
+          page: "1",
+          limit: "24",
+        });
+
+        setDataVideos(res);
+      } catch (error) {
+        setDataVideos(null);
+        console.error("Error fetching videos:", error);
+      } finally {
+        setIsSearching(false);
+      }
+    };
+
+    fetchVideos();
   }, [text]);
 
   useEffect(() => {
@@ -82,80 +93,115 @@ export default function HeaderSearch({ }: Props) {
 
 
   return (
-
-    <div ref={divRef} className="static">
+    <div ref={divRef} className="relative w-[min(15rem,42vw)] sm:w-72 lg:w-80">
       <form
-        action={`/tim-kiem?keyword=${keyword}`}
+        action="/tim-kiem"
         method="get"
-        className="flex items-center border border-muted rounded-sm px-1.5 gap-1"
+        role="search"
+        className="group flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 text-zinc-400 shadow-inner transition-colors focus-within:border-red-500/60 focus-within:bg-white/[0.09] focus-within:ring-2 focus-within:ring-red-500/20"
       >
-        <HugeiconsIcon icon={Search} color="#fff" size={14} />
+        <HugeiconsIcon
+          icon={Search}
+          size={18}
+          className="shrink-0 transition-colors group-focus-within:text-red-400"
+        />
         <input
-          type="search"
-          placeholder="Tìm tên phim"
+
+          placeholder="Tìm phim, diễn viên..."
           name="keyword"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onFocus={() => setOpen(true)}
-          className="flex-1 outline-none py-2 w-full bg-transparent"
+          aria-label="Tìm phim"
+          autoComplete="off"
+          className="h-full min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-500"
         />
+        {keyword && (
+          <button
+            type="button"
+            aria-label="Xóa từ khóa tìm kiếm"
+            onClick={() => setKeyword("")}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            <HugeiconsIcon icon={Cancel01Icon} size={16} />
+          </button>
+        )}
       </form>
-      {open && dataVideos?.items ? (
-        <div className="absolute inset-x-0 top-full bg-zinc-900 shadow">
-          <div className="max-h-[50vh] w-screen overflow-y-auto no-scrollbar space-y-2 py-2">
-            {dataVideos.items.map((item) => {
-              const url = item.thumb_url || item.poster_url || ''
-              return (
-                <div
-                  key={item._id}
-                  className="flex gap-2"
-                  onClick={handleClose}
-                >
+      {open && keyword.trim() ? (
+        <div className="absolute right-0 top-[calc(100%+0.75rem)] z-[60] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/95 text-white shadow-2xl shadow-black/40 backdrop-blur-xl">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Gợi ý tìm kiếm
+            </p>
+            {dataVideos?.items.length ? (
+              <span className="text-xs tabular-nums text-zinc-500">
+                {dataVideos.items.length} kết quả
+              </span>
+            ) : null}
+          </div>
+
+          {isSearching ? (
+            <p className="px-4 py-6 text-center text-sm text-zinc-400">
+              Đang tìm kiếm...
+            </p>
+          ) : dataVideos?.items.length ? (
+            <div className="max-h-[min(60vh,26rem)] overflow-y-auto p-2">
+              {dataVideos.items.map((item) => {
+                const url = item.thumb_url || item.poster_url || "";
+                return (
                   <Link
+                    key={item._id}
                     href={`/phim/${item.slug}`}
                     title={item.name}
-                    className="w-1/3 md:w-1/4 aspect-video relative shrink-0"
+                    onClick={handleClose}
+                    className="group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                   >
-                    {url ? <Image unoptimized
-
-                      src={url.startsWith("https") ? url : `${APP_DOMAIN_CDN_IMAGE}/${url}`}
-                      alt="img1"
-                      fill={true}
-                      sizes="(max-width: 1200px) 50vw, 100vw"
-                      loading="eager"
-                      placeholder="blur"
-                      blurDataURL="/images/placeholder-movie-16_9.png"
-                      className="rounded-sm object-cover"
-                    /> : null}
-
-                  </Link>
-                  <div className="text-foreground">
-                    <Link
-                      href={`/phim/${item.slug}`}
-                      className="hover:text-destructive transition-colors duration-200 line-clamp-3"
-                    >
+                    <span className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-white/5">
+                      {url ? (
+                        <Image
+                          unoptimized
+                          src={
+                            url.startsWith("https")
+                              ? url
+                              : `${APP_DOMAIN_CDN_IMAGE}/${url}`
+                          }
+                          alt=""
+                          fill
+                          sizes="96px"
+                          loading="eager"
+                          placeholder="blur"
+                          blurDataURL="/images/placeholder-movie-16_9.png"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : null}
+                    </span>
+                    <span className="line-clamp-2 text-sm font-medium leading-5 text-zinc-200 transition-colors group-hover:text-white">
                       {item.name}
-                    </Link>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          {dataVideos.params.pagination.totalPages > 1 ? (
-            <div className="">
-              <Link
-                href={`/tim-kiem?keyword=${keyword}&page=2`}
-                title="Xem thêm kết quả"
-                onClick={handleClose}
-                className="w-full flex items-center justify-center gap-1 hover:text-destructive transition-colors duration-200 p-4"
-              >
-                Xem thêm
-                <HugeiconsIcon icon={ArrowRight} size={14} />
-              </Link>
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
-          ) : null}
+          ) : (
+            <p className="px-4 py-6 text-center text-sm text-zinc-400">
+              {dataVideos
+                ? "Không tìm thấy phim phù hợp."
+                : "Không thể tải gợi ý tìm kiếm."}
+            </p>
+          )}
 
-          <div onClick={handleClose} className="bg-black/50 size-full absolute"></div>
+          {dataVideos &&
+            dataVideos.params.pagination.totalPages > 1 ? (
+            <Link
+              href={`/tim-kiem?keyword=${encodeURIComponent(keyword)}&page=2`}
+              title="Xem thêm kết quả"
+              onClick={handleClose}
+              className="flex items-center justify-center gap-2 border-t border-white/10 px-4 py-3 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+            >
+              Xem tất cả kết quả
+              <HugeiconsIcon icon={ArrowRight} size={16} />
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </div>

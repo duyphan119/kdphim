@@ -212,11 +212,11 @@ export const moviesApi = {
       ),
       countriesApi.movies("trung-quoc", {
         category: "co-trang",
-        limit: String(ITEMS_PER_ROW),
+        limit: String(ITEMS_PER_ROW * 2),
       }),
       countriesApi.movies("han-quoc", {
         category: "tinh-cam",
-        limit: String(ITEMS_PER_ROW),
+        limit: String(ITEMS_PER_ROW * 2),
       }),
     ]);
 
@@ -246,8 +246,18 @@ export const moviesApi = {
       ),
       hotMovies,
       latestMovies,
-      chineseHistoricalMovies,
-      koreanRomanticMovies,
+      chineseHistoricalMovies: chineseHistoricalMovies
+        .filter(
+          (item: T_Movie) =>
+            latestMovies.findIndex((el) => el._id === item._id) === -1,
+        )
+        .slice(0, ITEMS_PER_ROW),
+      koreanRomanticMovies: koreanRomanticMovies
+        .filter(
+          (item: T_Movie) =>
+            latestMovies.findIndex((el) => el._id === item._id) === -1,
+        )
+        .slice(0, ITEMS_PER_ROW),
     };
   },
 };
