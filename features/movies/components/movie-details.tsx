@@ -106,7 +106,7 @@ export default function MovieDetails({
               </div>
             ) : null}
             <article>
-              <MovieInformation movie={movie} firstLink={firstLink} latestEpisodes={[...episodes[serverIndex || 0].server_data].reverse().slice(0, 3)} />
+              <MovieInformation movie={movie} firstLink={firstLink} latestEpisodes={[...episodes[serverIndex || 0].server_data].reverse().slice(0, 3)} isStreaming={isStreaming ? true : false} />
             </article>
 
 

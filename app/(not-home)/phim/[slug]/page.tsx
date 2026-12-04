@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { movie } = data;
 
-  const title = `KDPhim |  ${movie.name}`;
+  const title = `KDPhim | ${movie.name}`;
 
   return {
     title,

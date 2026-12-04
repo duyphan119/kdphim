@@ -1,6 +1,6 @@
 import { badgeVariants } from "@/components/ui/badge";
 import { APP_DOMAIN_CDN_IMAGE } from "@/lib/constants";
-import { Play } from "@hugeicons/core-free-icons";
+import { Download, Play } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,9 +10,10 @@ type MovieInformationProps = {
   movie: T_Movie;
   firstLink: string;
   latestEpisodes?: T_ServerDataItem[];
+  isStreaming?: boolean;
 }
 
-export default function MovieInformation({ movie, firstLink, latestEpisodes = [] }: MovieInformationProps) {
+export default function MovieInformation({ movie, firstLink, latestEpisodes = [], isStreaming }: MovieInformationProps) {
   return (
     <div className="overflow-hidden rounded-sm border border-border bg-card shadow-sm block md:grid md:grid-cols-3">
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-950 md:col-span-1">
@@ -33,6 +34,14 @@ export default function MovieInformation({ movie, firstLink, latestEpisodes = []
         {firstLink.startsWith("/xem-phim") ? (
           <div className="absolute bottom-2 inset-x-2">
             <div className="flex items-center gap-2">
+              {!isStreaming ? <Link
+                href={`/phim/${movie.slug}/tai-ve`}
+                title="Tải phim"
+                className="bg-cyan-500 text-white hover:bg-cyan-500/80 flex-1 inline-flex items-center justify-center px-3 py-2 rounded-md gap-1.5"
+              >
+                <HugeiconsIcon icon={Download} size={20} />
+                Tải về
+              </Link> : null}
               {firstLink ? (
                 <Link
                   href={firstLink}
