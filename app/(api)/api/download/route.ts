@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { moviesApi } from "@/features/movies/api";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 const parseIndex = (value: string | null) => {
   if (!value || !/^(0|[1-9]\d*)$/.test(value)) return null;
@@ -96,6 +97,13 @@ export async function GET(request: Request) {
     { stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
   );
 
+  const processClosed = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null;
+  }>((resolve) => {
+    ffmpeg.once("close", (code, signal) => resolve({ code, signal }));
+  });
+
   try {
     await new Promise<void>((resolve, reject) => {
       ffmpeg.once("spawn", resolve);
@@ -115,41 +123,48 @@ export async function GET(request: Request) {
   });
 
   let streamFinished = false;
+  const output = ffmpeg.stdout[Symbol.asyncIterator]();
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      ffmpeg.stdout.on("data", (chunk: Buffer) => {
-        if (!streamFinished) controller.enqueue(chunk);
-      });
-
-      ffmpeg.stdout.on("error", (error) => {
-        if (streamFinished) return;
-        streamFinished = true;
-        controller.error(error);
-      });
-
       ffmpeg.on("error", (error) => {
         if (streamFinished) return;
         streamFinished = true;
         console.error("Movie download conversion failed", error);
         controller.error(error);
       });
+    },
+    async pull(controller) {
+      if (streamFinished) return;
 
-      ffmpeg.on("close", (code, signal) => {
+      try {
+        const { done, value } = await output.next();
         if (streamFinished) return;
-        streamFinished = true;
 
+        if (!done) {
+          controller.enqueue(value);
+          return;
+        }
+
+        const { code, signal } = await processClosed;
         if (code === 0) {
+          streamFinished = true;
           controller.close();
           return;
         }
 
+        streamFinished = true;
         console.error("Movie download conversion failed", {
           code,
           signal,
           stderr,
         });
         controller.error(new Error("FFmpeg could not convert the HLS stream."));
-      });
+      } catch (error) {
+        if (streamFinished) return;
+        streamFinished = true;
+        console.error("Movie download conversion failed", error);
+        controller.error(error);
+      }
     },
     cancel() {
       streamFinished = true;
