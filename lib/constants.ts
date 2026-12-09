@@ -46,6 +46,21 @@ export const hotCasts = [
 
 export const FEATURED_SLUG = "cho-hoang-va-xuong";
 
+export const BANNER_SLUGS = [
+  "dau-xuan-tuoi-sang",
+  "nhat-au-xuan",
+  "mac-ly",
+  "nguyet-lan-y-ky",
+  "vu-lam-linh",
+  "thien-huong",
+  "bao-chau",
+  "hom-nay-troi-do-mua-bong-may",
+  "dung-rung-dong-vi-anh",
+  "giai-ngau-thien-thanh",
+  "toi-ac-ngo-ngan-toi-pham-iq-thap",
+  "thon-phe-tinh-khong",
+];
+
 export const HOT_SLUGS = [
   "dau-xuan-tuoi-sang",
   "nhat-au-xuan",

@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { PlayCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -7,11 +10,21 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { APP_DOMAIN_CDN_IMAGE } from "@/lib/constants";
 
 type HeroBannerProps = {
-  movie: T_Movie;
-  episodes: T_Episode[];
-}
+  items: Array<{
+    movie: T_Movie;
+    episodes: T_Episode[];
+  }>;
+  initialIndex: number;
+};
 
-export default function HeroBanner({ movie, episodes }: HeroBannerProps) {
+export default function HeroBanner({ items, initialIndex }: HeroBannerProps) {
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+
+  if (items.length === 0) return null;
+
+  const selectedIndex = activeIndex % items.length;
+  const { movie, episodes } = items[selectedIndex];
+
   const imagePath = movie.thumb_url || movie.poster_url;
   const src = imagePath.startsWith("https")
     ? imagePath
@@ -108,6 +121,33 @@ export default function HeroBanner({ movie, episodes }: HeroBannerProps) {
                 Thông tin phim
               </Link>
             </div>
+
+            {items.length > 1 ? (
+              <div
+                aria-label="Chọn phim nổi bật"
+                className="mt-8 flex max-w-full flex-wrap items-center gap-1"
+                role="group"
+              >
+                {items.map(({ movie: itemMovie }, index) => (
+                  <button
+                    key={itemMovie._id}
+                    type="button"
+                    aria-label={`Chọn phim ${itemMovie.name}`}
+                    aria-pressed={index === selectedIndex}
+                    onClick={() => setActiveIndex(index)}
+                    className="group/dot flex h-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08090d]"
+                  >
+                    <span
+                      className={`h-2 rounded-full transition-all ${
+                        index === selectedIndex
+                          ? "w-6 bg-red-500"
+                          : "w-2 bg-white/40 group-hover/dot:bg-white/70"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <Link
